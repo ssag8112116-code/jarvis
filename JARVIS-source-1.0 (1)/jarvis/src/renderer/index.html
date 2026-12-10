@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>J.A.R.V.I.S</title>
+  <link rel="icon" href="assets/icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="../shared/markdown.js"></script>
+  <script src="../shared/speech-chunker.js"></script>
+  <script src="../shared/calc.js"></script>
+  <script src="../shared/wav.js"></script>
+  <script src="../shared/i18n.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body class="state-idle">
+  <div class="bg-grid"></div>
+  <div class="bg-vignette"></div>
+
+  <!-- boot sequence (shows real status values) -->
+  <div id="boot" class="boot">
+    <div class="boot-inner">
+      <div class="boot-title">J.A.R.V.I.S</div>
+      <div id="boot-lines" class="boot-lines" dir="ltr"></div>
+    </div>
+  </div>
+
+  <header class="hud-top">
+    <div class="hud-block hud-clock">
+      <div id="clock" class="clock" dir="ltr">--:--:--</div>
+      <div id="date" class="date"></div>
+      <div id="hdate" class="hdate"></div>
+    </div>
+    <div class="hud-block hud-center">
+      <div class="brand"><span class="brand-glyph"></span><span id="brand-name">J.A.R.V.I.S</span></div>
+      <div class="status-row">
+        <span id="st-net" class="pill"></span>
+        <span id="st-model" class="pill"></span>
+        <span id="st-mic" class="pill"></span>
+      </div>
+    </div>
+    <div class="hud-block hud-weather" id="weather">
+      <div class="weather-empty" data-i18n="weather.setCity"></div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <aside class="panel panel-tools" id="panel-tools">
+      <div class="panel-head">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="timers" data-i18n="tools.timers"></button>
+          <button class="tab" data-tab="calc" data-i18n="tools.calc"></button>
+          <button class="tab" data-tab="files" data-i18n="tools.files"></button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <section class="tabpane active" data-pane="timers">
+          <div class="form-row">
+            <select id="tm-kind" class="ctl">
+              <option value="timer" data-i18n="tools.kindTimer"></option>
+              <option value="alarm" data-i18n="tools.kindAlarm"></option>
+              <option value="reminder" data-i18n="tools.kindReminder"></option>
+            </select>
+            <input id="tm-min" class="ctl num" type="number" min="0" max="1440" value="5" dir="ltr">
+            <span id="tm-min-label" class="muted" data-i18n="tools.minutes"></span>
+            <input id="tm-time" class="ctl num hidden" type="time" value="07:00" dir="ltr">
+          </div>
+          <div class="form-row">
+            <input id="tm-label" class="ctl grow" type="text" maxlength="200" data-i18n-ph="tools.labelPh">
+            <button id="tm-add" class="btn primary" data-i18n="tools.add"></button>
+          </div>
+          <div id="tm-list" class="tm-list"></div>
+          <p class="hint" data-i18n="tools.memoryOnly"></p>
+        </section>
+
+        <section class="tabpane" data-pane="calc">
+          <div class="calc-display">
+            <input id="calc-in" class="ctl calc-in" type="text" dir="ltr" spellcheck="false" autocomplete="off" placeholder="(12+3)*sqrt(16)">
+            <div id="calc-out" class="calc-out" dir="ltr">0</div>
+          </div>
+          <div class="calc-keys" id="calc-keys" dir="ltr"></div>
+          <label class="check"><input id="calc-deg" type="checkbox" checked> <span data-i18n="tools.degrees"></span></label>
+          <div id="calc-hist" class="calc-hist" dir="ltr"></div>
+        </section>
+
+        <section class="tabpane" data-pane="files">
+          <p class="hint" data-i18n="files.where"></p>
+          <div class="form-row">
+            <button id="files-open" class="btn" data-i18n="files.openFolder"></button>
+            <button id="files-refresh" class="btn" data-i18n="files.refresh"></button>
+          </div>
+          <div id="files-list" class="files-list"></div>
+        </section>
+      </div>
+    </aside>
+
+    <section class="core" id="core">
+      <canvas id="orb" class="orb"></canvas>
+      <div class="core-overlay">
+        <div id="state-label" class="state-label"></div>
+        <div id="caption" class="caption" dir="auto"></div>
+      </div>
+      <div class="quick" id="quick">
+        <button class="chip" data-quick="news" data-i18n="quick.news"></button>
+        <button class="chip" data-quick="research" data-i18n="quick.research"></button>
+        <button class="chip toggle" data-quick="translate" data-i18n="quick.translate" aria-pressed="false"></button>
+        <button class="chip" data-quick="slides" data-i18n="quick.slides"></button>
+      </div>
+    </section>
+
+    <aside class="panel panel-chat" id="panel-chat">
+      <div class="panel-head">
+        <span class="panel-title" data-i18n="chat.title"></span>
+        <span class="spacer"></span>
+        <button id="btn-new" class="icon-btn" data-i18n-title="chat.new">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <div id="log" class="log" aria-live="polite"></div>
+    </aside>
+  </main>
+
+  <footer class="dock">
+    <button id="btn-mic" class="mic-btn" aria-pressed="false" data-i18n-title="dock.mic">
+      <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
+      <span class="mic-ring"></span>
+    </button>
+    <div class="input-wrap">
+      <textarea id="input" rows="1" maxlength="20000" data-i18n-ph="dock.placeholder"></textarea>
+      <button id="btn-send" class="icon-btn send" data-i18n-title="dock.send">
+        <svg viewBox="0 0 24 24"><path d="M4 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <button id="btn-stop" class="icon-btn danger" data-i18n-title="dock.stop" disabled>
+      <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+    </button>
+    <div class="dock-tools">
+      <button id="btn-search" class="toggle-btn" aria-pressed="true" data-i18n-title="dock.search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      </button>
+      <button id="btn-net" class="toggle-btn net" aria-pressed="false" data-i18n-title="dock.offline">
+        <svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/><path class="cut" d="M3 3l18 18"/></svg>
+      </button>
+      <button id="btn-panels" class="icon-btn" data-i18n-title="dock.panels">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>
+      </button>
+      <button id="btn-full" class="icon-btn" data-i18n-title="dock.fullscreen">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button id="btn-settings" class="icon-btn" data-i18n-title="dock.settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+      </button>
+    </div>
+  </footer>
+
+  <div id="mic-live" class="mic-live hidden"><span class="dot"></span><span data-i18n="mic.live"></span></div>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <div id="settings" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-stab="general" data-i18n="set.tabGeneral"></button>
+          <button class="tab" data-stab="ai" data-i18n="set.tabAi"></button>
+          <button class="tab" data-stab="voice" data-i18n="set.tabVoice"></button>
+          <button class="tab" data-stab="privacy" data-i18n="set.tabPrivacy"></button>
+          <button class="tab" data-stab="help" data-i18n="set.tabHelp"></button>
+        </div>
+        <button id="set-close" class="icon-btn" data-i18n-title="set.close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <!-- GENERAL -->
+        <section class="spane active" data-spane="general">
+          <div class="grid2">
+            <label data-i18n="set.uiLang"></label>
+            <select class="ctl" data-key="uiLang"><option value="he">עברית</option><option value="en">English</option></select>
+            <label data-i18n="set.nameHe"></label>
+            <input class="ctl" data-key="assistantName" maxlength="40">
+            <label data-i18n="set.nameEn"></label>
+            <input class="ctl" data-key="assistantNameEn" maxlength="40" dir="ltr">
+            <label data-i18n="set.personality"></label>
+            <select class="ctl" data-key="personality">
+              <option value="butler" data-i18n="set.pButler"></option>
+              <option value="friendly" data-i18n="set.pFriendly"></option>
+              <option value="concise" data-i18n="set.pConcise"></option>
+              <option value="teacher" data-i18n="set.pTeacher"></option>
+            </select>
+            <label data-i18n="set.humor"></label>
+            <input class="ctl" type="range" min="0" max="3" step="1" data-key="humor">
+            <label data-i18n="set.customStyle"></label>
+            <textarea class="ctl" rows="2" maxlength="1500" data-key="customStyle" data-i18n-ph="set.customStylePh"></textarea>
+            <label data-i18n="set.city"></label>
+            <input class="ctl" data-key="city" maxlength="80" data-i18n-ph="set.cityPh">
+            <label data-i18n="set.tempUnit"></label>
+            <select class="ctl" data-key="tempUnit"><option value="c">°C</option><option value="f">°F</option></select>
+            <label data-i18n="set.hebDate"></label>
+            <input type="checkbox" data-key="showHebrewDate">
+            <label data-i18n="set.fps"></label>
+            <select class="ctl" data-key="fps"><option value="60">60</option><option value="30">30</option></select>
+          </div>
+        </section>
+
+        <!-- AI -->
+        <section class="spane" data-spane="ai">
+          <div class="grid2">
+            <label data-i18n="set.provider"></label>
+            <select class="ctl" data-key="provider">
+              <option value="anthropic">Claude (Anthropic)</option>
+              <option value="openai">OpenAI</option>
+              <option value="gemini">Gemini (Google)</option>
+              <option value="ollama" data-i18n="set.ollamaLocal"></option>
+            </select>
+            <label data-i18n="set.model"></label>
+            <div class="row">
+              <input id="model-input" class="ctl grow" list="model-list" dir="ltr" maxlength="100">
+              <datalist id="model-list"></datalist>
+              <button id="model-refresh" class="btn" data-i18n="set.refreshModels"></button>
+            </div>
+            <label data-i18n="set.webSearch"></label>
+            <input type="checkbox" data-key="webSearch">
+            <label data-i18n="set.ollamaUrl"></label>
+            <input class="ctl" data-key="ollamaUrl" dir="ltr" maxlength="60">
+          </div>
+          <h4 data-i18n="set.keysTitle"></h4>
+          <p class="hint" data-i18n="set.keysHint"></p>
+          <div class="keys">
+            <div class="key-row" data-provider="anthropic"><span>Claude</span><input class="ctl grow" type="password" dir="ltr" autocomplete="off" data-i18n-ph="set.keyPh"><button class="btn" data-i18n="set.saveKey"></button><span class="key-status"></span></div>
+            <div class="key-row" data-provider="openai"><span>OpenAI</span><input class="ctl grow" type="password" dir="ltr" autocomplete="off" data-i18n-ph="set.keyPh"><button class="btn" data-i18n="set.saveKey"></button><span class="key-status"></span></div>
+            <div class="key-row" data-provider="gemini"><span>Gemini</span><input class="ctl grow" type="password" dir="ltr" autocomplete="off" data-i18n-ph="set.keyPh"><button class="btn" data-i18n="set.saveKey"></button><span class="key-status"></span></div>
+          </div>
+          <div id="provider-disclosure" class="disclosure"></div>
+        </section>
+
+        <!-- VOICE -->
+        <section class="spane" data-spane="voice">
+          <div class="grid2">
+            <label data-i18n="set.speakMode"></label>
+            <select class="ctl" data-key="speakMode">
+              <option value="always" data-i18n="set.speakAlways"></option>
+              <option value="voice" data-i18n="set.speakVoice"></option>
+              <option value="never" data-i18n="set.speakNever"></option>
+            </select>
+            <label data-i18n="set.ttsEngine"></label>
+            <select class="ctl" data-key="ttsEngine">
+              <option value="local" data-i18n="set.ttsLocal"></option>
+              <option value="openai" data-i18n="set.ttsOpenai"></option>
+              <option value="off" data-i18n="set.off"></option>
+            </select>
+            <label data-i18n="set.voiceHe"></label>
+            <select class="ctl" data-key="ttsVoiceHe" id="voice-he"></select>
+            <label data-i18n="set.voiceEn"></label>
+            <select class="ctl" data-key="ttsVoiceEn" id="voice-en"></select>
+            <label data-i18n="set.openaiVoice"></label>
+            <select class="ctl" data-key="openaiVoice" dir="ltr">
+              <option value="onyx">onyx (deep)</option><option value="echo">echo</option><option value="ash">ash</option>
+              <option value="ballad">ballad</option><option value="verse">verse</option><option value="sage">sage</option>
+              <option value="alloy">alloy</option><option value="fable">fable</option><option value="coral">coral</option>
+              <option value="nova">nova</option><option value="shimmer">shimmer</option>
+            </select>
+            <label data-i18n="set.openaiTtsModel"></label>
+            <input class="ctl" data-key="openaiTtsModel" dir="ltr" maxlength="60">
+            <label data-i18n="set.rate"></label>
+            <input class="ctl" type="range" min="0.5" max="2" step="0.05" data-key="ttsRate">
+            <label data-i18n="set.pitch"></label>
+            <input class="ctl" type="range" min="0" max="2" step="0.05" data-key="ttsPitch">
+            <span></span>
+            <button id="voice-test" class="btn" data-i18n="set.testVoice"></button>
+          </div>
+          <h4 data-i18n="set.sttTitle"></h4>
+          <div class="grid2">
+            <label data-i18n="set.sttEngine"></label>
+            <select class="ctl" data-key="sttEngine">
+              <option value="off" data-i18n="set.sttOff"></option>
+              <option value="whisper-local" data-i18n="set.sttLocal"></option>
+              <option value="openai" data-i18n="set.sttOpenai"></option>
+            </select>
+            <label data-i18n="set.sttLang"></label>
+            <select class="ctl" data-key="sttLang">
+              <option value="auto" data-i18n="set.auto"></option><option value="he">עברית</option><option value="en">English</option>
+            </select>
+            <label data-i18n="set.openaiSttModel"></label>
+            <input class="ctl" data-key="openaiSttModel" dir="ltr" maxlength="60">
+            <label data-i18n="set.whisperUrl"></label>
+            <input class="ctl" data-key="whisperUrl" dir="ltr" maxlength="60">
+            <label data-i18n="set.convMode"></label>
+            <input type="checkbox" data-key="conversationMode">
+            <label data-i18n="set.silence"></label>
+            <input class="ctl" type="range" min="600" max="4000" step="100" data-key="silenceMs">
+          </div>
+          <p class="hint" data-i18n="set.sttHint"></p>
+        </section>
+
+        <!-- PRIVACY -->
+        <section class="spane" data-spane="privacy">
+          <div class="grid2">
+            <label data-i18n="set.offline"></label>
+            <input type="checkbox" data-key="offline">
+            <label data-i18n="set.allowLan"></label>
+            <input type="checkbox" data-key="allowLan">
+            <label data-i18n="set.probeFolder"></label>
+            <input class="ctl" data-key="probeFolder" dir="ltr" maxlength="260" placeholder="C:\Users\...\Pictures">
+          </div>
+          <div class="row wrap">
+            <button id="selftest" class="btn primary" data-i18n="set.selfTest"></button>
+            <button id="clear-session" class="btn" data-i18n="set.clearSession"></button>
+            <button id="wipe-keys" class="btn danger" data-i18n="set.wipeKeys"></button>
+          </div>
+          <div id="selftest-out" class="selftest-out"></div>
+          <h4 data-i18n="set.netLog"></h4>
+          <p class="hint" data-i18n="set.netLogHint"></p>
+          <div class="row"><button id="netlog-refresh" class="btn" data-i18n="files.refresh"></button><button id="netlog-clear" class="btn" data-i18n="set.clear"></button></div>
+          <div id="netlog" class="netlog" dir="ltr"></div>
+          <div id="data-paths" class="hint" dir="ltr"></div>
+        </section>
+
+        <!-- HELP -->
+        <section class="spane" data-spane="help">
+          <div id="help" class="help"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="alert" class="alert hidden" role="alertdialog">
+    <div class="alert-card">
+      <div class="alert-ring"></div>
+      <div id="alert-title" class="alert-title"></div>
+      <div id="alert-text" class="alert-text"></div>
+      <button id="alert-ok" class="btn primary" data-i18n="tools.dismiss"></button>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{
+  "name": "jarvis-private-assistant",
+  "productName": "JARVIS",
+  "version": "1.0.0",
+  "description": "J.A.R.V.I.S – עוזר בינה מלאכותית פרטי ומאובטח",
+  "main": "src/main/main.js",
+  "author": "JARVIS",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test tests/unit/*.test.js",
+    "test:ui": "node tests/ui/ui-test.js",
+    "test:outputs": "python tests/validate_outputs.py",
+    "bench": "node tests/perf/bench.js",
+    "dist": "electron-builder --win --x64 --publish never",
+    "pack": "electron-builder --win --x64 --dir --publish never"
+  },
+  "dependencies": {
+    "docx": "^9.5.0",
+    "jszip": "^3.10.1",
+    "pptxgenjs": "^4.0.0"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^1.8.0",
+    "electron": "^45.3.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "local.jarvis.private-assistant",
+    "productName": "JARVIS",
+    "copyright": "Private build",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "package.json", "!**/*.map"],
+    "asar": true,
+    "afterPack": "build/afterPack.js",
+    "electronLanguages": ["he", "en-US"],
+    "win": {
+      "icon": "build/icon.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": true,
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] },
+        { "target": "zip", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "JARVIS",
+      "deleteAppDataOnUninstall": true,
+      "installerLanguages": ["he_IL", "en_US"],
+      "multiLanguageInstaller": true,
+      "artifactName": "JARVIS-Setup-${version}.exe"
+    },
+    "portable": { "artifactName": "JARVIS-Portable-${version}.exe" },
+    "zip": { "artifactName": "JARVIS-${version}-win-x64.zip" }
+  }
+}
